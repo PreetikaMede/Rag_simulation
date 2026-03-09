@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RAG Simulator</title>
+<style>
+
+*{
+box-sizing:border-box;
+font-family:Inter,system-ui,Arial;
+}
+
+body{
+margin:0;
+background:linear-gradient(135deg,#0f172a,#020617);
+color:white;
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:100vh;
+}
+
+.container{
+width:1100px;
+max-width:95%;
+}
+
+h1{
+text-align:center;
+margin-bottom:10px;
+font-weight:700;
+}
+
+.subtitle{
+text-align:center;
+opacity:.7;
+margin-bottom:30px;
+}
+
+.input-box{
+display:flex;
+gap:10px;
+margin-bottom:30px;
+}
+
+input{
+flex:1;
+padding:14px;
+border-radius:10px;
+border:none;
+font-size:16px;
+}
+
+button{
+padding:14px 22px;
+border:none;
+border-radius:10px;
+background:#6366f1;
+color:white;
+font-weight:600;
+cursor:pointer;
+}
+
+button:hover{
+background:#4f46e5;
+}
+
+.pipeline{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:15px;
+margin-bottom:25px;
+}
+
+.step{
+background:#111827;
+border-radius:12px;
+padding:18px;
+min-height:120px;
+position:relative;
+transition:0.3s;
+border:1px solid rgba(255,255,255,.08);
+}
+
+.step.active{
+border:1px solid #6366f1;
+box-shadow:0 0 20px rgba(99,102,241,.4);
+}
+
+.step h3{
+margin-top:0;
+font-size:16px;
+color:#a5b4fc;
+}
+
+.content{
+font-size:14px;
+opacity:.85;
+}
+
+.db{
+background:#020617;
+border:1px dashed rgba(255,255,255,.2);
+padding:15px;
+border-radius:12px;
+margin-bottom:20px;
+}
+
+.db h3{
+margin-top:0;
+}
+
+.chunk{
+background:#111827;
+padding:10px;
+border-radius:8px;
+margin-bottom:8px;
+font-size:13px;
+border:1px solid rgba(255,255,255,.05);
+}
+
+.answer{
+background:#111827;
+padding:20px;
+border-radius:12px;
+border:1px solid rgba(255,255,255,.08);
+}
+
+.highlight{
+background:#4338ca;
+padding:3px 6px;
+border-radius:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>RAG Simulator</h1>
+<div class="subtitle">Interactive visualization of Retrieval-Augmented Generation</div>
+
+<div class="input-box">
+<input id="question" placeholder="Ask a question (ex: What are benefits of solar energy?)">
+<button onclick="startRAG()">Run RAG</button>
+</div>
+
+<div class="pipeline">
+
+<div class="step" id="step1">
+<h3>1️⃣ User Question</h3>
+<div class="content" id="qDisplay"></div>
+</div>
+
+<div class="step" id="step2">
+<h3>2️⃣ Embedding</h3>
+<div class="content" id="embedding"></div>
+</div>
+
+<div class="step" id="step3">
+<h3>3️⃣ Vector Search</h3>
+<div class="content" id="search"></div>
+</div>
+
+<div class="step" id="step4">
+<h3>4️⃣ Retrieved Context</h3>
+<div class="content" id="retrieved"></div>
+</div>
+
+<div class="step" id="step5">
+<h3>5️⃣ Prompt to LLM</h3>
+<div class="content" id="prompt"></div>
+</div>
+
+<div class="step" id="step6">
+<h3>6️⃣ Generated Answer</h3>
+<div class="content" id="answer"></div>
+</div>
+
+</div>
+
+<div class="db">
+<h3>📚 Vector Database (Knowledge Chunks)</h3>
+
+<div class="chunk">Solar energy is renewable and reduces carbon emissions.</div>
+<div class="chunk">Wind power converts air movement into electricity using turbines.</div>
+<div class="chunk">Solar panels convert sunlight into electrical energy.</div>
+<div class="chunk">Renewable energy sources include solar, wind, hydro, and geothermal.</div>
+<div class="chunk">Fossil fuels produce greenhouse gases that contribute to climate change.</div>
+
+</div>
+
+</div>
+
+<script>
+
+const chunks = [
+"Solar energy is renewable and reduces carbon emissions.",
+"Wind power converts air movement into electricity using turbines.",
+"Solar panels convert sunlight into electrical energy.",
+"Renewable energy sources include solar, wind, hydro, and geothermal.",
+"Fossil fuels produce greenhouse gases that contribute to climate change."
+];
+
+function activate(id){
+document.querySelectorAll(".step").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function fakeEmbedding(text){
+return Array.from(text.slice(0,10)).map(c=>c.charCodeAt(0)%10).join(", ");
+}
+
+function similarity(a,b){
+a=a.toLowerCase().split(" ");
+b=b.toLowerCase();
+let score=0;
+a.forEach(w=>{
+if(b.includes(w)) score++;
+});
+return score;
+}
+
+function startRAG(){
+
+let q=document.getElementById("question").value;
+
+if(!q) return;
+
+activate("step1");
+document.getElementById("qDisplay").innerText=q;
+
+setTimeout(()=>{
+
+activate("step2");
+
+let emb=fakeEmbedding(q);
+document.getElementById("embedding").innerText="Vector: ["+emb+" ...]";
+
+},900);
+
+setTimeout(()=>{
+
+activate("step3");
+
+document.getElementById("search").innerText="Searching vector database for similar embeddings...";
+
+},1800);
+
+setTimeout(()=>{
+
+activate("step4");
+
+let scored = chunks
+.map(c=>({text:c,score:similarity(q,c)}))
+.sort((a,b)=>b.score-a.score)
+.slice(0,2);
+
+let retrieved=scored.map(s=>"• "+s.text).join("<br>");
+
+document.getElementById("retrieved").innerHTML=retrieved;
+
+window.retrievedChunks=scored.map(s=>s.text);
+
+},2700);
+
+setTimeout(()=>{
+
+activate("step5");
+
+let prompt=
+"Question: "+q+
+"<br><br>Context:<br>"+window.retrievedChunks.join("<br>");
+
+document.getElementById("prompt").innerHTML=prompt;
+
+},3600);
+
+setTimeout(()=>{
+
+activate("step6");
+
+let answer=
+"Using retrieved knowledge: <br><br>" +
+window.retrievedChunks.join(" ") +
+"<br><br><span class='highlight'>Answer:</span> This response is generated using retrieved documents.";
+
+document.getElementById("answer").innerHTML=answer;
+
+},4500);
+
+}
+
+</script>
+
+</body>
+</html>
